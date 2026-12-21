@@ -10,7 +10,7 @@ import winreg
 ROOT = Path(__file__).resolve().parent
 VERSION = re.search(r'const string Version="(\d+\.\d+\.\d+)";',
                     (ROOT/'Shell.cs').read_text(encoding='utf-8')).group(1)
-EXE_NAME = '议会兼容补丁_v' + VERSION + '.exe'
+EXE_NAME = 'TheCouncil_compatibility_patch_v' + VERSION + '.exe'
 OUT = ROOT / 'dist' / EXE_NAME
 SCRIPTS = ('timing.lua', 'input.lua', 'keyboard.lua')
 
