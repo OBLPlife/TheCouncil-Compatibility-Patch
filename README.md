@@ -6,7 +6,7 @@
 
 ## 安装与还原
 
-1. 退出游戏，从 [Releases](https://github.com/OBLPlife/TheCouncil-Compatibility-Patch/releases/latest) 下载 `议会兼容补丁_v1.0.0.exe`，放到游戏根目录（与 `The Council.exe` 同级）。
+1. 退出游戏，从 [Releases](https://github.com/OBLPlife/TheCouncil-Compatibility-Patch/releases/latest) 下载 `TheCouncil_compatibility_patch_v1.0.0.exe`，放到游戏根目录（与 `The Council.exe` 同级）。
 2. 双击 EXE，点击 **「安装」**。
 3. 安装完成后正常启动游戏。
 
@@ -38,7 +38,7 @@
 python -B build.py
 ```
 
-输出为 `dist/议会兼容补丁_v1.0.0.exe`。构建过程会输出原生 DLL、合并脚本和安装器的 SHA-256 摘要。
+输出为 `dist/TheCouncil_compatibility_patch_v1.0.0.exe`。构建过程会输出原生 DLL、合并脚本和安装器的 SHA-256 摘要。
 
 编译工具链优先使用 MSVC 14.44.35207 和 Windows SDK 10.0.26100.0，也可使用其他已安装的兼容版本。
 
