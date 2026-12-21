@@ -1,41 +1,70 @@
-# 《议会》兼容补丁 v1.0.0 源码
+# 议会（The Council）｜性能优化与兼容补丁
 
-本目录包含单文件安装器、游戏内模块、构建脚本和隔离测试。构建只使用本目录的文件和本机工具链，无需游戏、汉化工程或网络下载。
+适用于 PC 版《The Council（议会）》，改善游戏帧率表现、操作跟手性及中文输入法干扰游戏操作的问题。
 
-## 构建
+**汉化补丁请移步：** [TheCouncil-Chinese](https://github.com/OBLPlife/TheCouncil-Chinese)
 
-在 Windows x64 上安装 64 位 Python 3.9 或更高版本、Visual Studio 或 Build Tools，包含 MSVC x64 编译器、Windows SDK、MSBuild 与 Roslyn C# 编译器。安装器使用系统 .NET Framework 4.x。Python 脚本只使用标准库。
+## 安装与还原
 
-解压后在包含 build.py 的目录运行
+1. 退出游戏，从 [Releases](https://github.com/OBLPlife/TheCouncil-Compatibility-Patch/releases/latest) 下载 `议会兼容补丁_v1.0.0.exe`，放到游戏根目录（与 `The Council.exe` 同级）。
+2. 双击 EXE，点击 **「安装」**。
+3. 安装完成后正常启动游戏。
 
-~~~powershell
+还原时退出游戏，再次双击 EXE，点击 **「还原」**。
+
+请保留补丁 EXE 及安装后生成的 `CouncilTiming.state` 文件，以便还原。
+
+## 功能
+
+- **帧率优化**：请求 1ms Windows 计时精度，改善游戏运行流畅度。
+- **手柄轮询优化**：键鼠模式下自适应降低未连接手柄的查询频率，减少冗余输入处理开销；保留已连接手柄的持续检测。
+- **操作响应优化**：减少输入迟滞感，改善游戏操作跟手性，不修改原有按键阈值、镜头计算及手柄映射。
+- **自动切换英语键盘**：游戏获得前台焦点时，将中文键盘布局自动切换至 Windows 已安装的英语键盘布局，避免中文输入法干扰游戏操作。采用事件监听，无需持续轮询窗口状态。
+- **非破坏性安装**：通过独立 CPK 叠加包加载原生 x64 DLL，不修改游戏 EXE、原始资源包及 `packagelist`。
+- **一键安装与还原**：支持重复安装、SHA-256 文件完整性校验、模组冲突检测及安装失败回滚。
+
+## 注意事项
+
+- 自动切换英语键盘需要在 Windows 语言设置中预先添加英语键盘（ENG），未安装英语键盘不影响其他优化功能。
+- 实际性能提升幅度因硬件、系统环境及游戏场景而异。
+- 如果其他模组修改了相同的控制管理脚本，安装器会停止安装以避免冲突。
+- 如果安装本补丁后又安装了其他数据库叠加模组，还原时可能需要先移除后安装的模组。
+
+## 从源码构建
+
+环境：Windows x64、Python 3.9+（64 位）、Visual Studio 或 Build Tools（MSVC x64、Windows SDK、MSBuild 与 Roslyn C# 编译器）、.NET Framework 4.x。
+
+```powershell
 python -B build.py
-~~~
+```
 
-产物为 dist/议会兼容补丁_v1.0.0.exe。构建结束时打印原生 DLL、合并脚本和最终 EXE 的 SHA-256。优先使用 MSVC 14.44.35207、Windows SDK 10.0.26100.0，缺少时尝试已安装的其他版本。脚本使用 vswhere 和 Windows SDK 安装记录查找编译工具。自定义安装可在开发者命令行中提供 VSINSTALLDIR 和 WindowsSdkDir。这些路径仅在编译阶段使用。
+输出为 `dist/议会兼容补丁_v1.0.0.exe`。构建过程会输出原生 DLL、合并脚本和安装器的 SHA-256 摘要。
 
-本次发布使用 Python 3.13、上述 MSVC 及 SDK、Roslyn 5.9.0。编译器、系统程序集、文件内容和换行差异都可能影响签名摘要。需要逐字节比对时请保留压缩包内的文件编码与换行。
+编译工具链优先使用 MSVC 14.44.35207 和 Windows SDK 10.0.26100.0，也可使用其他已安装的兼容版本。
 
-## 隔离验证
+运行隔离测试：
 
-构建完成后依次运行
-
-~~~powershell
+```powershell
 python -B verify.py
 python -B verify_window.py
-~~~
+```
 
-第一项用临时目录和合成资源测试安装、重复安装、还原、错误目录、多副本及文件冲突保护。第二项实际启动新编译的安装器，检查错误位置的两个按钮、错误提示和主窗口状态，需要 Windows 交互式桌面。两项均不需要真实游戏文件，也不会启动游戏。
+测试覆盖安装、重复安装、还原、错误目录、多副本、文件冲突保护及安装器窗口行为。窗口测试需要 Windows 交互式桌面。
 
-## 文件说明
+构建和测试均无需游戏原始资源或网络下载。
 
-| 文件 | 用途 |
-|---|---|
-| Shell.cs、PatchWindow.cs、app.manifest | 版本与标题、界面、目录校验、进度、事务及回滚 |
-| Installer.cs、CouncilArchive.cs | 解析玩家本地的 CPK，生成单成员叠加包，核对安装记录 |
-| timing.c、keyboard.c | 编译为 CouncilTiming.dll，实现计时精度请求和游戏前台键盘切换 |
-| timing.lua、input.lua、keyboard.lua | 按此顺序合并，负责模块加载、手柄查询和输入布局监听的生命周期 |
-| build.py、verify.py、verify_window.py | 构建与隔离验证 |
-| LICENSE | 安装器模板的许可全文，也作为资源嵌入 EXE |
+## 文件
 
-安装器模板及其适配部分沿用 GLM Windows 模板的 PolyForm Noncommercial 1.0.0 许可。Shell.cs 包含本项目实际使用的模板代码，无需额外生成。源码包不含游戏原始资源、存档、玩家配置或诊断记录。
+- `timing.c`、`timing.lua`：Windows 计时精度优化及模块生命周期管理。
+- `input.lua`：自适应手柄查询优化。
+- `keyboard.c`、`keyboard.lua`：前台焦点监听与键盘布局切换。
+- `Installer.cs`、`CouncilArchive.cs`：本地游戏资源解析、CPK 叠加包构建及安装记录校验。
+- `Shell.cs`、`PatchWindow.cs`、`app.manifest`：单文件安装器、目录校验、文件事务及回滚。
+- `build.py`：原生 DLL、Lua 脚本及安装器构建。
+- `verify.py`、`verify_window.py`：安装器隔离测试。
+
+源码不包含游戏原始资源、存档或玩家配置。
+
+## 许可证
+
+安装器模板及其适配部分沿用 [PolyForm Noncommercial License 1.0.0](LICENSE)，允许非商业使用、修改和分发；**禁止未经授权的商业使用及收费倒卖**。
