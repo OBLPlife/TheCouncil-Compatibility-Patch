@@ -69,3 +69,29 @@ jobs:
           make_latest: false
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Update English installer filename in release notes
+        if: github.ref == 'refs/heads/main'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PATCH_VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          $tag = "v$env:PATCH_VERSION"
+          $notes = gh release view $tag --json body --jq .body
+          if ($LASTEXITCODE -ne 0) { throw "Could not read the existing release notes." }
+          $marker = "## Features"
+          $index = $notes.IndexOf($marker)
+          if ($index -lt 0) { throw "Could not locate the English section. Release notes were left unchanged." }
+          $chinese = $notes.Substring(0, $index)
+          $english = $notes.Substring($index)
+          $oldName = "TheCouncil_compatibility_patch_v$env:PATCH_VERSION.exe"
+          $newName = "TheCouncil_compatibility_patch_v$env:PATCH_VERSION" + "_EN.exe"
+          if ($english.Contains($oldName)) {
+            $english = $english.Replace($oldName, $newName)
+            [System.IO.File]::WriteAllText("release-notes.md", $chinese + $english, [System.Text.UTF8Encoding]::new($false))
+            gh release edit $tag --notes-file release-notes.md
+            if ($LASTEXITCODE -ne 0) { throw "Could not update the English download filename." }
+          } elseif (-not $english.Contains($newName)) {
+            throw "The expected English installer filename was not found. Release notes were left unchanged."
+          }
