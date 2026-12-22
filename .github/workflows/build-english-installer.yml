@@ -1,0 +1,71 @@
+name: Build English Installer
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'Shell.cs'
+      - 'PatchWindow.cs'
+      - 'Installer.cs'
+      - 'CouncilArchive.cs'
+      - 'build.py'
+      - 'verify.py'
+      - 'verify_window.py'
+      - '.github/workflows/build-english-installer.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+
+      - name: Read patch version
+        id: version
+        shell: pwsh
+        run: |
+          $source = Get-Content Shell.cs -Raw
+          if ($source -match 'const string Version="([^"]+)"') {
+            "version=$($Matches[1])" >> $env:GITHUB_OUTPUT
+          } else {
+            throw "Could not read the patch version from Shell.cs."
+          }
+
+      - name: Build English installer
+        run: python -B build.py --english
+
+      - name: Verify installation and restoration
+        run: python -B verify.py --english
+
+      - name: Verify English installer interface
+        run: python -B verify_window.py --english
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: TheCouncil_compatibility_patch_v${{ steps.version.outputs.version }}_EN
+          path: dist/TheCouncil_compatibility_patch_v${{ steps.version.outputs.version }}_EN.exe
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Attach English installer to GitHub Release
+        if: github.ref == 'refs/heads/main'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ steps.version.outputs.version }}
+          files: dist/TheCouncil_compatibility_patch_v${{ steps.version.outputs.version }}_EN.exe
+          overwrite_files: true
+          fail_on_unmatched_files: true
+          make_latest: false
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
