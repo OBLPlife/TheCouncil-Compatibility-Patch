@@ -1,11 +1,16 @@
 """Exercise only this installer in an empty temporary directory using window messages."""
 import ctypes as c
+import sys
 import subprocess, shutil, tempfile, time
 from pathlib import Path
-from build import OUT as EXE, VERSION
+from build import output_path, VERSION
 from verify import files, fixture
 import json
-TITLE = '议会兼容补丁 v'+VERSION
+ENGLISH = '--english' in sys.argv
+EXE = output_path(ENGLISH)
+TITLE = ('The Council Compatibility Patch v' if ENGLISH else '议会兼容补丁 v') + VERSION
+BUTTONS = ('Install', 'Restore') if ENGLISH else ('安装', '还原')
+ROOT_ERROR = 'Place the patch in the game root folder' if ENGLISH else '游戏根目录'
 U=c.WinDLL('user32')
 H=c.c_void_p
 ID=c.c_uint32
@@ -58,13 +63,13 @@ def exercise():
             def find():
                 return next((w for w,title in windows(proc.pid).items() if title==TITLE and winclass(w).startswith('WindowsForms')),None)
             main=wait(find)
-            for action in ('安装','还原'):
-                buttons=wait(lambda:{name:w for w,name in windows(proc.pid,main).items() if name in ('安装','还原')})
+            for action in BUTTONS:
+                buttons=wait(lambda:{name:w for w,name in windows(proc.pid,main).items() if name in BUTTONS})
                 assert len(buttons)==2 and files(folder)==before and find()==main
                 click(buttons[action])
                 dlg=wait(lambda: next((w for w in windows(proc.pid) if winclass(w)=='#32770'),None))
                 items=wait(lambda:windows(proc.pid,dlg))
-                message=next(v for v in items.values() if '游戏根目录' in v and 'The Council.exe' in v)
+                message=next(v for v in items.values() if ROOT_ERROR in v and 'The Council.exe' in v)
                 ok,=[w for w in items if winclass(w)=='Button']
                 click(ok)
                 wait(lambda:not U.IsWindow(H(dlg)) and U.IsWindowEnabled(H(main)))
