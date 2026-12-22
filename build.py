@@ -1,4 +1,5 @@
 """Build the x64 release installer locally. No downloads or game files required."""
+import argparse
 from pathlib import Path
 import hashlib
 import os
@@ -11,7 +12,14 @@ ROOT = Path(__file__).resolve().parent
 VERSION = re.search(r'const string Version="(\d+\.\d+\.\d+)";',
                     (ROOT/'Shell.cs').read_text(encoding='utf-8')).group(1)
 EXE_NAME = 'TheCouncil_compatibility_patch_v' + VERSION + '.exe'
-OUT = ROOT / 'dist' / EXE_NAME
+EN_EXE_NAME = 'TheCouncil_compatibility_patch_v' + VERSION + '_EN.exe'
+
+
+def output_path(english=False):
+    return ROOT / 'dist' / (EN_EXE_NAME if english else EXE_NAME)
+
+
+OUT = output_path()
 SCRIPTS = ('timing.lua', 'input.lua', 'keyboard.lua')
 
 
@@ -47,7 +55,7 @@ def choose(parent, preferred, marker):
     return max(versions, key=lambda d: tuple(map(int, d.name.split('.')))).name
 
 
-def compile_into(work):
+def compile_into(work, english=False):
     vs = visual_studio()
     base = vs/'VC/Tools/MSVC'
     vc = base/choose(base, '14.44.35207', 'bin/Hostx64/x64/cl.exe')
@@ -76,7 +84,7 @@ def compile_into(work):
     assemblies = ('mscorlib', 'System', 'System.Core', 'System.Windows.Forms', 'System.Drawing')
     subprocess.run([
         csc, '/nologo', '/noconfig', '/nostdlib+', '/deterministic+', '/optimize+', '/platform:x64',
-        '/target:winexe', '/codepage:65001', '/out:Setup.exe',
+        '/target:winexe', '/codepage:65001', *(['/define:ENGLISH'] if english else []), '/out:Setup.exe',
         *('/r:'+str(framework/(n+'.dll')) for n in assemblies),
         '/win32manifest:'+str(ROOT/'app.manifest'), '/resource:'+str(ROOT/'LICENSE')+',LICENSE',
         '/resource:CouncilTiming.dll,Timer', '/resource:startup.lua,Startup',
@@ -86,10 +94,19 @@ def compile_into(work):
         print(name, hashlib.sha256((work/name).read_bytes()).hexdigest())
 
 
-if __name__ == '__main__':
-    OUT.parent.mkdir(exist_ok=True)
+def build(english=False):
+    out = output_path(english)
+    out.parent.mkdir(exist_ok=True)
     with tempfile.TemporaryDirectory(dir=ROOT) as folder:
         work = Path(folder)
-        compile_into(work)
-        (work/'Setup.exe').replace(OUT)
-    print(OUT.name, OUT.stat().st_size)
+        compile_into(work, english)
+        (work/'Setup.exe').replace(out)
+    print(out.name, out.stat().st_size)
+    return out
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description='Build the The Council compatibility patch installer.')
+    parser.add_argument('--english', action='store_true', help='Build the English-language installer.')
+    args = parser.parse_args()
+    build(args.english)
