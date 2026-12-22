@@ -72,7 +72,7 @@ internal partial class Patch {
             if(Old==null) File.Delete(Name);
             else if(Next==null) File.Move(Undo,Name);
             else File.Replace(Undo,Name,null);
-            Check(Old==null?!Any(Name):Sum(File.ReadAllBytes(Name))==Sum(Old),"回滚校验失败 "+Name);
+            Check(Old==null?!Any(Name):Sum(File.ReadAllBytes(Name))==Sum(Old),Local("回滚校验失败 ","Rollback verification failed: ")+Name);
         }
     }
     static void RootCheck() {
@@ -97,7 +97,7 @@ internal partial class Patch {
                         using(var f=new FileStream(op.Temp,FileMode.CreateNew,FileAccess.Write,FileShare.None)) {
                             f.Write(op.Next,0,op.Next.Length); f.Flush(true);
                         }
-                        Check(Sum(File.ReadAllBytes(op.Temp))==Sum(op.Next),"暂存校验失败");
+                        Check(Sum(File.ReadAllBytes(op.Temp))==Sum(op.Next),Local("暂存校验失败","Staging verification failed."));
                     }
                     for(int i=0;i<ops.Count;i++) {
                         ops[i].Commit();
