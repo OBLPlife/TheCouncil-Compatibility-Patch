@@ -19,16 +19,16 @@ internal sealed class PatchWindow : Form
     {
         execute = action;
         Text = title;
-        Font = new Font("Microsoft YaHei UI", 10F);
+        Font = new Font(Patch.English ? "Segoe UI" : "Microsoft YaHei UI", 10F);
         AutoScaleDimensions = new SizeF(96F, 96F);
         AutoScaleMode = AutoScaleMode.Dpi;
         ClientSize = new Size(380, 84);
         FormBorderStyle = FormBorderStyle.FixedDialog;
         MaximizeBox = false; MinimizeBox = false;
         StartPosition = FormStartPosition.CenterScreen;
-        install.Name = "InstallButton"; install.Text = "安装";
+        install.Name = "InstallButton"; install.Text = Patch.Local("安装","Install");
         install.SetBounds(60, 22, 120, 40);
-        restore.Name = "RestoreButton"; restore.Text = "还原";
+        restore.Name = "RestoreButton"; restore.Text = Patch.Local("还原","Restore");
         restore.SetBounds(200, 22, 120, 40);
         Controls.Add(install); Controls.Add(restore);
         install.Click += delegate { Run(false); };
