@@ -8,7 +8,7 @@ A compatibility and performance patch for the PC version of **The Council**. It 
 
 ## Install and Restore
 
-1. Exit the game. Download `TheCouncil_compatibility_patch_v1.0.0.exe` from [Releases](https://github.com/OBLPlife/TheCouncil-Compatibility-Patch/releases/latest).
+1. Exit the game. Download `TheCouncil_compatibility_patch_v1.0.0_EN.exe` from [Releases](https://github.com/OBLPlife/TheCouncil-Compatibility-Patch/releases/latest).
 2. Place the EXE in the game root folder, next to `The Council.exe`.
 3. Double-click the EXE and select **Install**.
 4. When installation is complete, launch the game normally.
@@ -46,13 +46,13 @@ Requirements:
 Run the following command in the directory containing `build.py`:
 
 ```powershell
-python -B build.py
+python -B build.py --english
 ```
 
 The installer is generated at:
 
 ```text
-dist/TheCouncil_compatibility_patch_v1.0.0.exe
+dist/TheCouncil_compatibility_patch_v1.0.0_EN.exe
 ```
 
 The build script also prints SHA-256 hashes for the native DLL, merged Lua script and installer. It prefers MSVC 14.44.35207 and Windows SDK 10.0.26100.0, and can use other compatible installed versions.
@@ -60,8 +60,8 @@ The build script also prints SHA-256 hashes for the native DLL, merged Lua scrip
 Run the isolated installer tests:
 
 ```powershell
-python -B verify.py
-python -B verify_window.py
+python -B verify.py --english
+python -B verify_window.py --english
 ```
 
 The tests cover installation, repeat installation, restoration, invalid directories, multiple copies and file-conflict protection. The window test requires an interactive Windows desktop. These tests do not require the game or its original assets.
