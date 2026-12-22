@@ -58,8 +58,22 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
+      - name: Check whether the matching release exists
+        id: release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PATCH_VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          gh release view "v$env:PATCH_VERSION" --json tagName *> $null
+          if ($LASTEXITCODE -eq 0) {
+            "exists=true" >> $env:GITHUB_OUTPUT
+          } else {
+            "exists=false" >> $env:GITHUB_OUTPUT
+          }
+
       - name: Attach English installer to GitHub Release
-        if: github.ref == 'refs/heads/main'
+        if: github.ref == 'refs/heads/main' && steps.release.outputs.exists == 'true'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ steps.version.outputs.version }}
@@ -71,14 +85,14 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Update English installer filename in release notes
-        if: github.ref == 'refs/heads/main'
+        if: github.ref == 'refs/heads/main' && steps.release.outputs.exists == 'true'
         shell: pwsh
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           PATCH_VERSION: ${{ steps.version.outputs.version }}
         run: |
           $tag = "v$env:PATCH_VERSION"
-          $notes = gh release view $tag --json body --jq .body
+          $notes = (gh release view $tag --json body --jq .body | Out-String).TrimEnd("`r", "`n")
           if ($LASTEXITCODE -ne 0) { throw "Could not read the existing release notes." }
           $marker = "## Features"
           $index = $notes.IndexOf($marker)
