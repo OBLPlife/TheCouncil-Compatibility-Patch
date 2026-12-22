@@ -1,11 +1,14 @@
 """Test the installer only in disposable synthetic directories. No game needed."""
 import hashlib
 import shutil
+import sys
 import struct
 import subprocess
 import tempfile
 from pathlib import Path
-from build import ROOT, OUT, SCRIPTS
+from build import ROOT, SCRIPTS, output_path
+
+OUT = output_path('--english' in sys.argv)
 
 BASE = 'Data/Packages/Databases_PC_Main_'
 CONTROL = 'data/dbtool/lua/controlmanager_0.lua'
